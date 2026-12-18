@@ -1,0 +1,39 @@
+name: Daily Paper Trading Scan
+
+on:
+  schedule:
+    # 9:45 AM UTC = 3:15 PM IST, Monday to Friday
+    - cron: "45 9 * * 1-5"
+  workflow_dispatch: # Allows manual testing with one click
+
+permissions:
+  contents: write # Allows saving updated paper_portfolio.json back to the repo
+
+jobs:
+  run-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Paper Trading Engine
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python paper_engine.py
+
+      - name: Save Paper Portfolio State
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add paper_portfolio.json
+          git diff --staged --quiet || git commit -m "Update paper portfolio"
+          git push
