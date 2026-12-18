@@ -1,4 +1,21 @@
 {
-    "cash": 100000.0,
-    "positions": {}
+    "cash": 61727.92,
+    "positions": {
+        "YESBANK": {
+            "buy_date": "2026-12-18",
+            "buy_price": 18.58,
+            "qty": 1076,
+            "total_invested": 19992.08,
+            "tsl_level": 17.28,
+            "highest_price": 18.58
+        },
+        "LUPIN": {
+            "buy_date": "2026-12-18",
+            "buy_price": 2285.0,
+            "qty": 8,
+            "total_invested": 18280.0,
+            "tsl_level": 2138.26,
+            "highest_price": 2285.0
+        }
+    }
 }
