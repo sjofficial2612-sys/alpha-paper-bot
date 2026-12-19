@@ -1,10 +1,7 @@
 name: Daily Paper Trading Scan
 
 on:
-  schedule:
-    # 9:45 AM UTC = 3:15 PM IST, Monday to Friday
-    - cron: "45 9 * * 1-5"
-  workflow_dispatch: # Allows manual testing with one click
+  workflow_dispatch:
 
 permissions:
   contents: write # Allows saving updated paper_portfolio.json back to the repo
