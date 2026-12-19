@@ -1,0 +1,37 @@
+{
+    "cash": 24884.52,
+    "positions": {
+        "BSE": {
+            "buy_date": "2026-12-19",
+            "buy_price": 4317.1,
+            "qty": 4,
+            "total_invested": 17268.4,
+            "tsl_level": 3915.81,
+            "highest_price": 4317.1
+        },
+        "BIOCON": {
+            "buy_date": "2026-12-19",
+            "buy_price": 435.0,
+            "qty": 45,
+            "total_invested": 19575.0,
+            "tsl_level": 399.71,
+            "highest_price": 435.0
+        },
+        "YESBANK": {
+            "buy_date": "2026-12-19",
+            "buy_price": 18.58,
+            "qty": 1076,
+            "total_invested": 19992.08,
+            "tsl_level": 17.28,
+            "highest_price": 18.58
+        },
+        "LUPIN": {
+            "buy_date": "2026-12-19",
+            "buy_price": 2285.0,
+            "qty": 8,
+            "total_invested": 18280.0,
+            "tsl_level": 2138.26,
+            "highest_price": 2285.0
+        }
+    }
+}
