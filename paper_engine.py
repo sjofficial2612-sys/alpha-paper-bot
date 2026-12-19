@@ -85,7 +85,7 @@ def save_portfolio(portfolio: dict) -> None:
 
 def ensure_trade_history_csv() -> None:
     if not os.path.exists(TRADE_HISTORY_FILE):
-        with open(TRADE_HISTORY_FILE, "w", newline="", encoding="utf-8") as f:
+        with open(TRADE_HISTORY_FILE, "w", line="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(CSV_HEADERS)
 
@@ -99,7 +99,7 @@ def log_closed_trade(
     exit_reason: str = "ATR STOP HIT",
 ) -> None:
     ensure_trade_history_csv()
-    with open(TRADE_HISTORY_FILE, "a", newline="", encoding="utf-8") as f:
+    with open(TRADE_HISTORY_FILE, "a", line="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow([
             ticker,
@@ -185,7 +185,7 @@ def run_paper_scan() -> None:
             )
         else:
             invested_value += pos["qty"] * close
-            new_tsl = close - (ATR_MULTIPLIER * atr)
+            new_tsl = round(close - (ATR_MULTIPLIER * atr), 2)
             if new_tsl > pos["tsl_level"]:
                 old_tsl = pos["tsl_level"]
                 pos["tsl_level"] = round(new_tsl, 2)
