@@ -34,6 +34,6 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add paper_portfolio.json
+          git add paper_portfolio.json trade_history.csv
           git diff --staged --quiet || git commit -m "Update paper portfolio"
           git push
