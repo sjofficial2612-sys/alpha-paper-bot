@@ -1,3 +1,4 @@
+import csv
 import json
 import math
 import os
@@ -23,17 +24,32 @@ CAP_PER_TRADE_PCT = 0.20      # 20% max capital per trade
 ATR_MULTIPLIER = 3.0          # 3x ATR trailing stop
 MAX_POSITIONS = 10
 PORTFOLIO_FILE = "paper_portfolio.json"
+TRADE_HISTORY_FILE = "trade_history.csv"
 
-# Starter Midcap list (you can expand this with your full Nifty Midcap 150 list)
+CSV_HEADERS = [
+    "Stock", "Buy Date", "Buy Price", "Quantity", "Total Invested",
+    "Sell Date", "Sell Price", "PnL %", "Rupee Profit", "Exit Reason"
+]
+
+# Full Midcap Universe (PEL, ZOMATO, and GMRINFRA excluded due to Yahoo 404/delisted errors)
 TICKERS = [
-    "AUROPHARMA", "ASHOKLEY", "ASTRAL", "BHARATFORG", "COFORGE",
-    "CUMMINSIND", "DIXON", "FEDERALBNK", "GMRINFRA", "HDFCAMC",
-    "IDFCFIRSTB", "INDHOTEL", "JUBLFOOD", "KPITTECH", "LUPIN",
-    "MAXHEALTH", "MPHASIS", "MUTHOOTFIN", "OBEROIRLTY", "PAGEIND",
-    "PERSISTENT", "PETRONET", "PIIND", "POLYCAB", "PRESTIGE",
-    "RECLTD", "SAIL", "SOLARINDS", "SRF", "SUNDARMFIN",
-    "SUPREMEIND", "SUZLON", "TATACOMM", "TATAELXSI", "TIINDIA",
-    "TORNTPOWER", "UNIONBANK", "UPL", "VOLTAS", "YESBANK"
+    "ABFRL", "AUBANK", "AARTIIND", "ABCAPITAL", "ADANIPOWER", "APOLLOTYRE", "ASHOKLEY", "ASTRAL",
+    "BALKRISIND", "BALRAMCHIN", "BANKBARODA", "BANKINDIA", "BATAINDIA", "BEL", "BHARATFORG", "BHEL",
+    "BIOCON", "BOSCHLTD", "CANBK", "CHOLAFIN", "COFORGE", "CONCOR", "COROMANDEL", "CROMPTON",
+    "CUMMINSIND", "DALBHARAT", "DEEPAKNTR", "DELHIVERY", "DEVYANI", "DIXON", "ESCORTS", "FEDERALBNK",
+    "FORTIS", "GODREJIND", "GODREJPROP", "GUJGASLTD", "HAL", "HAPPSTMNDS", "HAVELLS",
+    "HINDPETRO", "IDEA", "IDFCFIRSTB", "IGL", "INDHOTEL", "INDIAMART", "INDIGO", "IPCALAB", "IRCTC",
+    "IRFC", "JINDALSTEL", "JUBLFOOD", "KALYANKJIL", "L&TFH", "LALPATHLAB", "LAURUSLABS", "LICHSGFIN",
+    "LUPIN", "M&MFIN", "MACROTECH", "MANAPPURAM", "MARICO", "MAXHEALTH", "MAZDOCK", "METROPOLIS",
+    "MFSL", "MGL", "MOTILALOFS", "MRF", "MUTHOOTFIN", "NATIONALUM", "NAUKRI", "NAVINFLUOR", "NHPC",
+    "NMDC", "NYKAA", "OBEROIRLTY", "OFSS", "OIL", "PAGEIND", "PAYTM", "PERSISTENT",
+    "PETRONET", "PFC", "PHOENIXLTD", "PIIND", "POLYCAB", "POONAWALLA", "PRESTIGE", "PVRINOX", "RADICO",
+    "RECLTD", "RVNL", "SAIL", "SBICARD", "SHREECEM", "SHRIRAMFIN", "SIEMENS", "SONACOMS", "SRF",
+    "SUNDARMFIN", "SUNTV", "SUPREMEIND", "SUZLON", "SYNGENE", "TATACHEM", "TATACOMM", "TATAELXSI",
+    "TATAPOWER", "TRENT", "TVSMOTOR", "UBL", "UCOBANK", "ULTRACEMCO", "UNIONBANK", "UPL", "VOLTAS",
+    "WHIRLPOOL", "YESBANK", "ZYDUSLIFE", "CDSL", "BSE", "MCX", "IEX", "CAMS",
+    "UTIAMC", "ANGELONE", "KFINTECH", "APTUS", "AAVAS", "CANFINHOME", "CREDITACC",
+    "EQUITASBNK", "UJJIVANSFB", "MAHABANK", "INDIANB", "IOB", "CENTRALBK", "PSB"
 ]
 
 
@@ -67,6 +83,38 @@ def save_portfolio(portfolio: dict) -> None:
         json.dump(portfolio, f, indent=4)
 
 
+def ensure_trade_history_csv() -> None:
+    if not os.path.exists(TRADE_HISTORY_FILE):
+        with open(TRADE_HISTORY_FILE, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(CSV_HEADERS)
+
+
+def log_closed_trade(
+    ticker: str,
+    pos: dict,
+    sell_price: float,
+    pnl_pct: float,
+    rupee_profit: float,
+    exit_reason: str = "ATR STOP HIT",
+) -> None:
+    ensure_trade_history_csv()
+    with open(TRADE_HISTORY_FILE, "a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            ticker,
+            pos["buy_date"],
+            round(pos["buy_price"], 2),
+            pos["qty"],
+            round(pos["total_invested"], 2),
+            datetime.now().strftime("%Y-%m-%d"),
+            round(sell_price, 2),
+            round(pnl_pct, 2),
+            round(rupee_profit, 2),
+            exit_reason,
+        ])
+
+
 def fetch_stock_df(symbol: str, period: str = "60d") -> pd.DataFrame:
     df = yf.Ticker(symbol).history(period=period, interval="1d")
     if df.empty or len(df) < 25:
@@ -96,7 +144,10 @@ def check_market_shield() -> tuple[bool, float, float]:
 
 
 def run_paper_scan() -> None:
-    send_telegram_alert("🟢 *PAPER ENGINE ONLINE:* Running daily 3:15 PM scan...")
+    send_telegram_alert(
+        f"🟢 *PAPER ENGINE ONLINE:* Scanning {len(TICKERS)} mid-cap stocks..."
+    )
+    ensure_trade_history_csv()
     portfolio = load_portfolio()
     positions = portfolio["positions"]
     cash = float(portfolio["cash"])
@@ -123,6 +174,8 @@ def run_paper_scan() -> None:
             pnl_pct = (pnl / pos["total_invested"]) * 100
             cash += proceeds
             to_remove.append(ticker)
+
+            log_closed_trade(ticker, pos, close, pnl_pct, pnl, "ATR STOP HIT")
 
             send_telegram_alert(
                 f"🔴 *PAPER SELL (TSL HIT)*\n"
