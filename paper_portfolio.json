@@ -1,5 +1,5 @@
 {
-    "cash": 24884.52,
+    "cash": 0.82,
     "positions": {
         "BSE": {
             "buy_date": "2026-12-19",
@@ -14,7 +14,7 @@
             "buy_price": 435.0,
             "qty": 45,
             "total_invested": 19575.0,
-            "tsl_level": 399.71,
+            "tsl_level": 400.73,
             "highest_price": 435.0
         },
         "YESBANK": {
@@ -32,6 +32,22 @@
             "total_invested": 18280.0,
             "tsl_level": 2138.26,
             "highest_price": 2285.0
+        },
+        "METROPOLIS": {
+            "buy_date": "2026-12-21",
+            "buy_price": 662.8,
+            "qty": 29,
+            "total_invested": 19221.2,
+            "tsl_level": 606.4,
+            "highest_price": 662.8
+        },
+        "CROMPTON": {
+            "buy_date": "2026-12-21",
+            "buy_price": 226.5,
+            "qty": 25,
+            "total_invested": 5662.5,
+            "tsl_level": 198.86,
+            "highest_price": 226.5
         }
     }
 }
