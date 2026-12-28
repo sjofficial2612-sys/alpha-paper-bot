@@ -1,2 +1,2 @@
-Stock,Buy Date,Buy Price,Quantity,Total Invested,Sell Date,Sell Price,PnL %,Rupee Profit,Exit Reason
+Stock,Buy Date,Buy Price,Quantity,Total Invested,Sell Date,Sell Price,Days Held,PnL %,Rupee Profit,Exit Reason
 LUPIN,2026-12-19,2285.0,8,18280.0,2026-12-28,2110.4,9,-7.64,-1396.8,ATR STOP HIT
