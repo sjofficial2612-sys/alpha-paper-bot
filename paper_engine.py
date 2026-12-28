@@ -838,9 +838,8 @@ def run_paper_scan() -> None:
         icon = "✅"
 
     send_telegram_alert(
-        f"{icon} *SCAN COMPLETE ({today_str})*\n"
-        f"{scan_status}\n"
-        f"Local files & `README.md` generated (Git push runs next)."
+        f"{icon} *SCAN COMPLETE ({today_str})*\n\n"
+        f"{scan_status}"
     )
 
 if __name__ == "__main__":
