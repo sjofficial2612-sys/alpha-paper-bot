@@ -22,9 +22,9 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
 STARTING_CAPITAL = 200000.0   # ₹2,00,000 virtual capital
 RISK_PER_TRADE_PCT = 0.02     # 2% risk per trade
-CAP_PER_TRADE_PCT = 0.20      # 20% max capital per trade
+CAP_PER_TRADE_PCT = 0.10      # 10% max capital per trade
 ATR_MULTIPLIER = 3.0          # 3x ATR trailing stop
-MAX_POSITIONS = 10
+MAX_POSITIONS = 15            # Up to 15 concurrent slots
 
 PORTFOLIO_FILE = "paper_portfolio.json"
 TRADE_HISTORY_FILE = "trade_history.csv"
@@ -228,6 +228,15 @@ def check_market_shield() -> tuple[bool, float, float]:
     return close > ema_200, close, ema_200
 
 
+def get_previous_portfolio_value(today_str: str, default_val: float) -> float:
+    """Gets the most recent portfolio value strictly before today for 1-day P&L."""
+    equity_rows = read_csv_dicts(DAILY_EQUITY_FILE)
+    prev_rows = [r for r in equity_rows if r["Date"] < today_str]
+    if prev_rows:
+        return float(prev_rows[-1]["Portfolio Value"])
+    return default_val
+
+
 def get_month_baselines(current_month: str, default_val: float, current_nifty: float) -> tuple[float, float]:
     """Finds starting portfolio value and starting Nifty close for the current month."""
     equity_rows = read_csv_dicts(DAILY_EQUITY_FILE)
@@ -253,7 +262,6 @@ def send_monthly_report(
     month_label = now_ist.strftime("%B %Y")
     closed_trades = read_csv_dicts(TRADE_HISTORY_FILE)
 
-    # All stocks bought this month (open + closed)
     bought_lines = []
     for ticker, pos in positions.items():
         if pos["buy_date"].startswith(month_key):
@@ -268,7 +276,6 @@ def send_monthly_report(
                 f"(₹{float(t['Total Invested']):,.2f}) on {t['Buy Date']}"
             )
 
-    # All stocks sold this month
     sold_this_month = [t for t in closed_trades if t["Sell Date"].startswith(month_key)]
     realized_pnl = sum(float(t["Rupee Profit"]) for t in sold_this_month)
     wins = sum(1 for t in sold_this_month if float(t["Rupee Profit"]) > 0)
@@ -281,7 +288,6 @@ def send_monthly_report(
     nifty_return_pct = ((nifty_close - start_nifty) / start_nifty) * 100 if start_nifty else 0.0
     alpha_pct = monthly_return_pct - nifty_return_pct
 
-    # Save to monthly_performance.csv
     upsert_csv_row(
         MONTHLY_PERF_FILE,
         MONTHLY_HEADERS,
@@ -332,13 +338,19 @@ def send_monthly_report(
     lines.append("")
     lines.append(f"📂 *Open at Month-End — Unrealized P&L ({len(positions)}/{MAX_POSITIONS}):*")
     if positions:
-        for ticker, pos in positions.items():
+        sorted_open = sorted(
+            positions.items(),
+            key=lambda kv: (kv[1].get("last_price", kv[1]["buy_price"]) - kv[1]["buy_price"]) / kv[1]["buy_price"],
+            reverse=True,
+        )
+        for ticker, pos in sorted_open:
             cmp_price = pos.get("last_price", pos["buy_price"])
             unr = (cmp_price - pos["buy_price"]) * pos["qty"]
             unr_pct = ((cmp_price - pos["buy_price"]) / pos["buy_price"]) * 100
             icon = "🟢" if unr >= 0 else "🔴"
+            lock = "🔒" if pos["tsl_level"] > pos["buy_price"] else ""
             lines.append(
-                f"• {icon} `{ticker}` ({pos['qty']} qty): "
+                f"• {icon}{lock} `{ticker}` ({pos['qty']} qty): "
                 f"₹{pos['buy_price']:.2f} → ₹{cmp_price:.2f} | "
                 f"*₹{unr:+,.2f} ({unr_pct:+.1f}%)*"
             )
@@ -383,6 +395,7 @@ def generate_readme(
     portfolio: dict,
     positions: dict,
     cash: float,
+    total_invested_cost: float,
     total_current_value: float,
     total_unrealized_pnl: float,
     total_unrealized_pct: float,
@@ -397,7 +410,6 @@ def generate_readme(
     start_cap = float(portfolio["starting_capital"])
     overall_ret = ((total_portfolio_value - start_cap) / start_cap) * 100
 
-    # Overall Nifty & Alpha since inception
     if equity_rows:
         first_nifty = float(equity_rows[0]["Nifty Close"])
         overall_nifty = ((nifty_close - first_nifty) / first_nifty) * 100 if first_nifty else 0.0
@@ -407,7 +419,6 @@ def generate_readme(
         inception_date = today_str
     overall_alpha = overall_ret - overall_nifty
 
-    # Max Drawdown from daily equity curve
     peak = start_cap
     max_dd = 0.0
     for r in equity_rows:
@@ -418,7 +429,6 @@ def generate_readme(
         if dd < max_dd:
             max_dd = dd
 
-    # Closed trade stats (Realized P&L, Win Rate, Profit Factor)
     realized_pnl = sum(float(t["Rupee Profit"]) for t in closed_trades)
     wins = [float(t["Rupee Profit"]) for t in closed_trades if float(t["Rupee Profit"]) > 0]
     losses = [float(t["Rupee Profit"]) for t in closed_trades if float(t["Rupee Profit"]) < 0]
@@ -443,7 +453,7 @@ def generate_readme(
         "# Alpha Paper Trading Engine — Live Performance Scorecard",
         "",
         f"> **Last Updated:** {now_ist.strftime('%d %b %Y, %I:%M %p IST')} | "
-        f"**Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield)",
+        f"**Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield | 2% Risk / 10% Cap / 15 Slots)",
         "",
         "## Headline Metrics",
         "",
@@ -451,7 +461,7 @@ def generate_readme(
         "| :--- | :--- |",
         f"| **Starting Capital** | ₹{start_cap:,.2f} (Inception: {inception_date}) |",
         f"| **Current Portfolio Value** | **₹{total_portfolio_value:,.2f}** ({overall_ret:+.2f}%) |",
-        f"| **Available Cash / Invested** | ₹{cash:,.2f} / ₹{total_current_value:,.2f} |",
+        f"| **Cash / Holdings (Cost)** | ₹{cash:,.2f} / ₹{total_current_value:,.2f} (Cost: ₹{total_invested_cost:,.2f}) |",
         f"| **Unrealized P&L (Open)** | ₹{total_unrealized_pnl:+,.2f} ({total_unrealized_pct:+.2f}%) |",
         f"| **Realized P&L (Closed)** | ₹{realized_pnl:+,.2f} |",
         f"| **Max Drawdown** | {max_dd:.2f}% |",
@@ -468,23 +478,30 @@ def generate_readme(
         f"| **Last 12 Months** | {p12m[0]} | {p12m[1]} | {p12m[2]} |",
         f"| **Overall (Since {inception_date})** | **{overall_ret:+.2f}%** | {overall_nifty:+.2f}% | **{overall_alpha:+.2f}%** |",
         "",
-        "## Current Open Positions (Unrealized P&L)",
+        "## Current Open Positions (Sorted by Unrealized P&L %)",
         "",
     ]
 
     if positions:
         md.extend([
-            "| Stock | Buy Date | Qty | Buy Price | CMP | Unrealized P&L (₹) | Unrealized P&L (%) | Trailing SL |",
+            "| Stock | Buy Date | Qty | Buy Price | CMP | Unrealized P&L (₹) | Unrealized P&L (%) | Trailing SL (Buffer) |",
             "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
         ])
-        for ticker, pos in positions.items():
+        sorted_pos = sorted(
+            positions.items(),
+            key=lambda kv: (kv[1].get("last_price", kv[1]["buy_price"]) - kv[1]["buy_price"]) / kv[1]["buy_price"],
+            reverse=True,
+        )
+        for ticker, pos in sorted_pos:
             cmp_price = pos.get("last_price", pos["buy_price"])
             unr = (cmp_price - pos["buy_price"]) * pos["qty"]
             unr_pct = ((cmp_price - pos["buy_price"]) / pos["buy_price"]) * 100
+            tsl_buf = ((pos["tsl_level"] - cmp_price) / cmp_price) * 100 if cmp_price else 0.0
+            lock = " 🔒" if pos["tsl_level"] > pos["buy_price"] else ""
             md.append(
-                f"| **{ticker}** | {pos['buy_date']} | {pos['qty']} | "
+                f"| **{ticker}**{lock} | {pos['buy_date']} | {pos['qty']} | "
                 f"₹{pos['buy_price']:.2f} | ₹{cmp_price:.2f} | "
-                f"₹{unr:+,.2f} | {unr_pct:+.2f}% | ₹{pos['tsl_level']:.2f} |"
+                f"₹{unr:+,.2f} | {unr_pct:+.2f}% | ₹{pos['tsl_level']:.2f} ({tsl_buf:.1f}%) |"
             )
     else:
         md.append("_No open positions currently._")
@@ -683,23 +700,29 @@ def run_paper_scan() -> None:
     # -----------------------------------------------------------------
     total_invested_cost = 0.0
     total_current_value = 0.0
-    pos_lines = []
+    pos_records = []
 
     for ticker, pos in positions.items():
         cmp_price = pos.get("last_price", pos["buy_price"])
         curr_val = pos["qty"] * cmp_price
         unr_pnl = curr_val - pos["total_invested"]
         unr_pct = (unr_pnl / pos["total_invested"]) * 100 if pos["total_invested"] else 0.0
+        tsl_buf = ((pos["tsl_level"] - cmp_price) / cmp_price) * 100 if cmp_price else 0.0
 
         total_invested_cost += pos["total_invested"]
         total_current_value += curr_val
 
         icon = "🟢" if unr_pnl >= 0 else "🔴"
-        pos_lines.append(
-            f"{icon} `{ticker}` ({pos['qty']} qty): "
+        lock = "🔒" if pos["tsl_level"] > pos["buy_price"] else ""
+        line = (
+            f"{icon}{lock} `{ticker}` ({pos['qty']}): "
             f"₹{pos['buy_price']:.2f} → ₹{cmp_price:.2f} | "
-            f"*₹{unr_pnl:+,.2f} ({unr_pct:+.1f}%)* | TSL: ₹{pos['tsl_level']:.2f}"
+            f"*₹{unr_pnl:+,.2f} ({unr_pct:+.1f}%)* | TSL: ₹{pos['tsl_level']:.2f} ({tsl_buf:.1f}%)"
         )
+        pos_records.append((unr_pct, line))
+
+    pos_records.sort(key=lambda x: x[0], reverse=True)
+    pos_lines = [line for _, line in pos_records]
 
     total_unrealized_pnl = total_current_value - total_invested_cost
     total_unrealized_pct = (
@@ -709,10 +732,15 @@ def run_paper_scan() -> None:
     start_cap = float(portfolio["starting_capital"])
     overall_return_pct = ((total_portfolio_value - start_cap) / start_cap) * 100
 
+    prev_val = get_previous_portfolio_value(today_str, start_cap)
+    todays_pnl = total_portfolio_value - prev_val
+
+    closed_trades = read_csv_dicts(TRADE_HISTORY_FILE)
+    total_realized_pnl = sum(float(t["Rupee Profit"]) for t in closed_trades)
+
     portfolio["cash"] = round(cash, 2)
     save_portfolio(portfolio)
 
-    # Log daily snapshot to daily_equity.csv
     upsert_csv_row(
         DAILY_EQUITY_FILE,
         EQUITY_HEADERS,
@@ -728,24 +756,25 @@ def run_paper_scan() -> None:
         ],
     )
 
-    # Daily Portfolio & Stock-Wise Unrealized P&L Notification
     scan_note = (
         f"🚨 {buys_today} new breakout(s) added today."
         if buys_today > 0
         else "💤 No new breakouts today."
     )
+    nifty_status = "Above 200 EMA" if bullish else "Below 200 EMA"
+
     summary_lines = [
         f"📊 *DAILY PORTFOLIO SUMMARY ({today_str})*",
-        scan_note,
+        f"{scan_note} | 🛡️ Nifty: {nifty_close:,.2f} ({nifty_status})",
         "",
-        f"💼 Portfolio Value: *₹{total_portfolio_value:,.2f}* ({overall_return_pct:+.2f}% overall)",
-        f"💵 Cash: ₹{cash:,.2f} | Invested: ₹{total_current_value:,.2f}",
-        f"📈 Total Unrealized P&L: *₹{total_unrealized_pnl:+,.2f} ({total_unrealized_pct:+.1f}%)*",
+        f"💼 Portfolio Value: *₹{total_portfolio_value:,.2f}* ({overall_return_pct:+.2f}% overall | Today: ₹{todays_pnl:+,.2f})",
+        f"💵 Cash: ₹{cash:,.2f} | Holdings: ₹{total_current_value:,.2f} (Cost: ₹{total_invested_cost:,.2f})",
+        f"📈 Unrealized P&L: *₹{total_unrealized_pnl:+,.2f} ({total_unrealized_pct:+.1f}%)* | Realized: *₹{total_realized_pnl:+,.2f}*",
         f"📂 Open Positions: {len(positions)}/{MAX_POSITIONS}",
     ]
     if pos_lines:
         summary_lines.append("")
-        summary_lines.append("*Stock-Wise Unrealized P&L:*")
+        summary_lines.append("*Stock-Wise Unrealized P&L (Sorted):*")
         summary_lines.extend(pos_lines)
 
     send_telegram_alert("\n".join(summary_lines))
@@ -772,6 +801,7 @@ def run_paper_scan() -> None:
         portfolio,
         positions,
         cash,
+        total_invested_cost,
         total_current_value,
         total_unrealized_pnl,
         total_unrealized_pct,
