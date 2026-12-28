@@ -1,6 +1,6 @@
 # Alpha Paper Trading Engine — Live Performance Scorecard
 
-> **Last Updated:** 28 Dec 2026, 07:21 PM IST | **Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield | 2% Risk / 10% Cap / 15 Slots)
+> **Last Updated:** 28 Dec 2026, 07:50 PM IST | **Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield | 2% Risk / 10% Cap / 15 Slots)
 
 ## Headline Metrics
 
