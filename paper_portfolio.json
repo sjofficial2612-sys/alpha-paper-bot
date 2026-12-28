@@ -1,5 +1,5 @@
 {
-    "cash": 100000.82,
+    "cash": 116884.02,
     "starting_capital": 200000.0,
     "positions": {
         "BSE": {
@@ -8,7 +8,8 @@
             "qty": 4,
             "total_invested": 17268.4,
             "tsl_level": 3922.42,
-            "highest_price": 4317.1
+            "highest_price": 4317.1,
+            "last_price": 4222.5
         },
         "BIOCON": {
             "buy_date": "2026-12-19",
@@ -16,23 +17,17 @@
             "qty": 45,
             "total_invested": 19575.0,
             "tsl_level": 400.73,
-            "highest_price": 435.0
+            "highest_price": 435.0,
+            "last_price": 430.0
         },
         "YESBANK": {
             "buy_date": "2026-12-19",
             "buy_price": 18.58,
             "qty": 1076,
             "total_invested": 19992.08,
-            "tsl_level": 17.28,
-            "highest_price": 18.58
-        },
-        "LUPIN": {
-            "buy_date": "2026-12-19",
-            "buy_price": 2285.0,
-            "qty": 8,
-            "total_invested": 18280.0,
-            "tsl_level": 2138.26,
-            "highest_price": 2285.0
+            "tsl_level": 19.05,
+            "highest_price": 21.2,
+            "last_price": 21.2
         },
         "METROPOLIS": {
             "buy_date": "2026-12-21",
@@ -40,7 +35,8 @@
             "qty": 29,
             "total_invested": 19221.2,
             "tsl_level": 606.4,
-            "highest_price": 662.8
+            "highest_price": 662.8,
+            "last_price": 662.05
         },
         "CROMPTON": {
             "buy_date": "2026-12-21",
@@ -48,7 +44,8 @@
             "qty": 25,
             "total_invested": 5662.5,
             "tsl_level": 198.86,
-            "highest_price": 226.5
+            "highest_price": 226.5,
+            "last_price": 214.41
         }
     }
 }
