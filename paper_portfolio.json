@@ -1,5 +1,6 @@
 {
-    "cash": 0.82,
+    "cash": 100000.82,
+    "starting_capital": 200000.0
     "positions": {
         "BSE": {
             "buy_date": "2026-12-19",
