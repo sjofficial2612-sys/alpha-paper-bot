@@ -108,6 +108,45 @@ def send_telegram_alert(message: str) -> None:
             time.sleep(0.5)
 
 
+def format_inr(
+    amount: float,
+    show_sign: bool = False,
+    decimals: int = 2,
+    symbol: str = "₹",
+) -> str:
+    """Formats a number in Indian numbering style (e.g., ₹2,00,494.92 or +₹1,891.72)."""
+    rounded = round(amount, decimals)
+    if rounded == 0:
+        rounded = 0.0
+
+    if rounded < 0:
+        sign = "-"
+    elif show_sign and rounded > 0:
+        sign = "+"
+    else:
+        sign = ""
+
+    formatted = f"{abs(rounded):.{decimals}f}"
+    if "." in formatted:
+        int_part, dec_part = formatted.split(".")
+        dec_str = f".{dec_part}"
+    else:
+        int_part, dec_str = formatted, ""
+
+    if len(int_part) > 3:
+        last3 = int_part[-3:]
+        rest = int_part[:-3]
+        groups = []
+        while len(rest) > 2:
+            groups.append(rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            groups.append(rest)
+        int_part = ",".join(reversed(groups)) + "," + last3
+
+    return f"{sign}{symbol}{int_part}{dec_str}"
+
+
 def ensure_csv_file(filepath: str, headers: list[str]) -> None:
     if not os.path.exists(filepath):
         with open(filepath, "w", newline="", encoding="utf-8") as f:
@@ -718,6 +757,8 @@ def run_paper_scan() -> None:
     # -----------------------------------------------------------------
     total_invested_cost = 0.0
     total_current_value = 0.0
+    profitable_count = 0
+    losing_count = 0
     pos_records = []
 
     for ticker, pos in positions.items():
@@ -725,17 +766,22 @@ def run_paper_scan() -> None:
         curr_val = pos["qty"] * cmp_price
         unr_pnl = curr_val - pos["total_invested"]
         unr_pct = (unr_pnl / pos["total_invested"]) * 100 if pos["total_invested"] else 0.0
-        tsl_buf = ((pos["tsl_level"] - cmp_price) / cmp_price) * 100 if cmp_price else 0.0
 
         total_invested_cost += pos["total_invested"]
         total_current_value += curr_val
 
-        icon = "🟢" if unr_pnl >= 0 else "🔴"
+        if unr_pnl >= 0:
+            icon = "🟢"
+            profitable_count += 1
+        else:
+            icon = "🔴"
+            losing_count += 1
+
         lock = "🔒" if pos["tsl_level"] > pos["buy_price"] else ""
         line = (
-            f"{icon}{lock} `{ticker}` ({pos['qty']}): "
-            f"₹{pos['buy_price']:.2f} → ₹{cmp_price:.2f} | "
-            f"*₹{unr_pnl:+,.2f} ({unr_pct:+.1f}%)* | TSL: ₹{pos['tsl_level']:.2f} ({tsl_buf:.1f}%)"
+            f"{icon}{lock} {ticker}\n"
+            f"{format_inr(pos['buy_price'])} → {format_inr(cmp_price)}\t"
+            f"{unr_pct:+.1f}% | TSL - {format_inr(pos['tsl_level'])}"
         )
         pos_records.append((unr_pct, line))
 
@@ -774,26 +820,52 @@ def run_paper_scan() -> None:
         ],
     )
 
+    divider = "━━━━━━━━━━━━━━━"
+    date_label = now_ist.strftime("%d %b %Y").upper()
     scan_note = (
-        f"🚨 {buys_today} new breakout(s) added today."
+        f"🚨 {buys_today} new breakout{'s' if buys_today != 1 else ''}"
         if buys_today > 0
-        else "💤 No new breakouts today."
+        else "💤 No new breakouts"
     )
-    nifty_status = "Above 200 EMA" if bullish else "Below 200 EMA"
+    shield_note = "🛡️ Shield ON" if bullish else "🛡️ Shield OFF"
+    todays_pnl_pct = (todays_pnl / prev_val) * 100 if prev_val else 0.0
+    today_icon = "🟢" if todays_pnl >= 0 else "🔴"
 
     summary_lines = [
-        f"📊 *DAILY PORTFOLIO SUMMARY ({today_str})*",
-        f"{scan_note} | 🛡️ Nifty: {nifty_close:,.2f} ({nifty_status})",
+        "📊 DAILY MARKET & PORTFOLIO",
         "",
-        f"💼 Portfolio Value: *₹{total_portfolio_value:,.2f}* ({overall_return_pct:+.2f}% overall | Today: ₹{todays_pnl:+,.2f})",
-        f"💵 Cash: ₹{cash:,.2f} | Holdings: ₹{total_current_value:,.2f} (Cost: ₹{total_invested_cost:,.2f})",
-        f"📈 Unrealized P&L: *₹{total_unrealized_pnl:+,.2f} ({total_unrealized_pct:+.1f}%)* | Realized: *₹{total_realized_pnl:+,.2f}*",
-        f"📂 Open Positions: {len(positions)}/{MAX_POSITIONS}",
+        date_label,
+        "",
+        f"{scan_note} | {shield_note}",
+        "",
+        f"NIFTY 50: {format_inr(nifty_close, decimals=0, symbol='')}",
+        "",
+        divider,
+        "",
+        "💼 PORTFOLIO",
+        format_inr(total_portfolio_value),
+        f"{today_icon} {format_inr(todays_pnl, show_sign=True)} ({todays_pnl_pct:+.2f}%) Today",
+        "",
+        f"📦 Holdings: {format_inr(total_current_value)}",
+        "",
+        f"📈 Unrealized: {format_inr(total_unrealized_pnl, show_sign=True)} ({total_unrealized_pct:+.1f}%)",
+        f"📉 Realized: {format_inr(total_realized_pnl, show_sign=True)}",
+        "",
+        f"📂 Open Positions: {len(positions)}",
     ]
     if pos_lines:
-        summary_lines.append("")
-        summary_lines.append("*Stock-Wise Unrealized P&L (Sorted):*")
+        summary_lines.extend([
+            "",
+            divider,
+            "",
+            "📋 OPEN POSITIONS",
+            "",
+        ])
         summary_lines.extend(pos_lines)
+        summary_lines.extend([
+            divider,
+            f"🟢 {profitable_count} PROFITABLE | 🔴 {losing_count} LOSING",
+        ])
 
     send_telegram_alert("\n".join(summary_lines))
 
