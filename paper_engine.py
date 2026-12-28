@@ -54,10 +54,10 @@ TICKERS = [
     "BALKRISIND", "BALRAMCHIN", "BANKBARODA", "BANKINDIA", "BATAINDIA", "BEL", "BHARATFORG", "BHEL",
     "BIOCON", "BOSCHLTD", "CANBK", "CHOLAFIN", "COFORGE", "CONCOR", "COROMANDEL", "CROMPTON",
     "CUMMINSIND", "DALBHARAT", "DEEPAKNTR", "DELHIVERY", "DEVYANI", "DIXON", "ESCORTS", "FEDERALBNK",
-    "FORTIS", "GODREJIND", "GODREJPROP", "GUJGASLTD", "HAL", "HAPPSTMNDS", "HAVELLS",
+    "FORTIS", "GODREJIND", "GODREJPROP", "GUJENERGY", "HAL", "HAPPSTMNDS", "HAVELLS",
     "HINDPETRO", "IDEA", "IDFCFIRSTB", "IGL", "INDHOTEL", "INDIAMART", "INDIGO", "IPCALAB", "IRCTC",
-    "IRFC", "JINDALSTEL", "JUBLFOOD", "KALYANKJIL", "L&TFH", "LALPATHLAB", "LAURUSLABS", "LICHSGFIN",
-    "LUPIN", "M&MFIN", "MACROTECH", "MANAPPURAM", "MARICO", "MAXHEALTH", "MAZDOCK", "METROPOLIS",
+    "IRFC", "JINDALSTEL", "JUBLFOOD", "KALYANKJIL", "LTF", "LALPATHLAB", "LAURUSLABS", "LICHSGFIN",
+    "LUPIN", "M&MFIN", "LODHA q", "MANAPPURAM", "MARICO", "MAXHEALTH", "MAZDOCK", "METROPOLIS",
     "MFSL", "MGL", "MOTILALOFS", "MRF", "MUTHOOTFIN", "NATIONALUM", "NAUKRI", "NAVINFLUOR", "NHPC",
     "NMDC", "NYKAA", "OBEROIRLTY", "OFSS", "OIL", "PAGEIND", "PAYTM", "PERSISTENT",
     "PETRONET", "PFC", "PHOENIXLTD", "PIIND", "POLYCAB", "POONAWALLA", "PRESTIGE", "PVRINOX", "RADICO",
@@ -97,7 +97,11 @@ def send_telegram_alert(message: str) -> None:
         try:
             resp = requests.post(url, json=payload, timeout=15)
             if resp.status_code != 200:
-                print(f"Telegram API error {resp.status_code}: {resp.text}")
+                print(f"Telegram Markdown error {resp.status_code}: {resp.text}. Retrying plain text...")
+                payload.pop("parse_mode", None)
+                retry_resp = requests.post(url, json=payload, timeout=15)
+                if retry_resp.status_code != 200:
+                    print(f"Telegram plain-text retry error {retry_resp.status_code}: {retry_resp.text}")
         except Exception as exc:
             print(f"Telegram send failed: {exc}")
         if len(chunks) > 1:
@@ -574,46 +578,56 @@ def run_paper_scan() -> None:
     invested_market_value = 0.0
 
     for ticker, pos in list(positions.items()):
-        df = fetch_stock_df(f"{ticker}.NS")
-        if df.empty:
+        try:
+            df = fetch_stock_df(f"{ticker}.NS")
+            if df.empty:
+                cmp_price = pos.get("last_price", pos["buy_price"])
+                invested_market_value += pos["qty"] * cmp_price
+                send_telegram_alert(
+                    f"⚠️ *DATA WARNING:* Could not fetch live price for `{ticker}.NS`. TSL check skipped today."
+                )
+                continue
+
+            row = df.iloc[-1]
+            close = round(float(row["Close"]), 2)
+            atr = float(row["ATR_14"])
+
+            if close <= pos["tsl_level"]:
+                proceeds = pos["qty"] * close
+                pnl = proceeds - pos["total_invested"]
+                pnl_pct = (pnl / pos["total_invested"]) * 100
+                cash += proceeds
+                to_remove.append(ticker)
+
+                log_closed_trade(ticker, pos, today_str, close, pnl_pct, pnl, "ATR STOP HIT")
+
+                send_telegram_alert(
+                    f"🔴 *PAPER SELL (TSL HIT)*\n"
+                    f"Stock: `{ticker}.NS`\n"
+                    f"Exit Price: ₹{close:.2f} | Qty: {pos['qty']}\n"
+                    f"Realized P&L: *₹{pnl:+,.2f} ({pnl_pct:+.1f}%)*"
+                )
+            else:
+                pos["last_price"] = close
+                invested_market_value += pos["qty"] * close
+                new_tsl = round(close - (ATR_MULTIPLIER * atr), 2)
+                if new_tsl > pos["tsl_level"]:
+                    old_tsl = pos["tsl_level"]
+                    pos["tsl_level"] = new_tsl
+                    pos["highest_price"] = max(pos["highest_price"], close)
+                    send_telegram_alert(
+                        f"🔼 *PAPER TSL TRAILED*\n"
+                        f"Stock: `{ticker}.NS` | Price: ₹{close:.2f}\n"
+                        f"TSL moved: ₹{old_tsl:.2f} → ₹{pos['tsl_level']:.2f}"
+                    )
+        except Exception as exc:
             cmp_price = pos.get("last_price", pos["buy_price"])
             invested_market_value += pos["qty"] * cmp_price
-            continue
-
-        row = df.iloc[-1]
-        close = round(float(row["Close"]), 2)
-        atr = float(row["ATR_14"])
-
-        if close <= pos["tsl_level"]:
-            proceeds = pos["qty"] * close
-            pnl = proceeds - pos["total_invested"]
-            pnl_pct = (pnl / pos["total_invested"]) * 100
-            cash += proceeds
-            to_remove.append(ticker)
-
-            log_closed_trade(ticker, pos, today_str, close, pnl_pct, pnl, "ATR STOP HIT")
-
             send_telegram_alert(
-                f"🔴 *PAPER SELL (TSL HIT)*\n"
-                f"Stock: `{ticker}.NS`\n"
-                f"Exit Price: ₹{close:.2f} | Qty: {pos['qty']}\n"
-                f"Realized P&L: *₹{pnl:+,.2f} ({pnl_pct:+.1f}%)*"
+                f"⚠️ *POSITION CHECK ERROR (`{ticker}.NS`):* `{exc}`"
             )
-        else:
-            pos["last_price"] = close
-            invested_market_value += pos["qty"] * close
-            new_tsl = round(close - (ATR_MULTIPLIER * atr), 2)
-            if new_tsl > pos["tsl_level"]:
-                old_tsl = pos["tsl_level"]
-                pos["tsl_level"] = new_tsl
-                pos["highest_price"] = max(pos["highest_price"], close)
-                send_telegram_alert(
-                    f"🔼 *PAPER TSL TRAILED*\n"
-                    f"Stock: `{ticker}.NS` | Price: ₹{close:.2f}\n"
-                    f"TSL moved: ₹{old_tsl:.2f} → ₹{pos['tsl_level']:.2f}"
-                )
         time.sleep(0.3)
-
+        
     for ticker in to_remove:
         del positions[ticker]
 
@@ -811,4 +825,10 @@ def run_paper_scan() -> None:
 
 
 if __name__ == "__main__":
-    run_paper_scan()
+    try:
+        run_paper_scan()
+    except Exception as exc:
+        send_telegram_alert(
+            f"🚨 *CRITICAL BOT ERROR:* Scan aborted before completion.\n`{type(exc).__name__}: {exc}`"
+        )
+        raise
