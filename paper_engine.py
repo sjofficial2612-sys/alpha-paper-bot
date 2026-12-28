@@ -638,6 +638,8 @@ def run_paper_scan() -> None:
     # -----------------------------------------------------------------
     bullish, nifty_close, nifty_ema = check_market_shield()
     buys_today = 0
+    scanned_ok = 0
+    scan_failed = 0
 
     if not bullish:
         send_telegram_alert(
@@ -653,7 +655,9 @@ def run_paper_scan() -> None:
             try:
                 df = fetch_stock_df(f"{ticker}.NS")
                 if df.empty:
+                    scan_failed += 1
                     continue
+                scanned_ok += 1
                 row = df.iloc[-1]
                 price_breakout = row["Close"] > row["20_Day_High"]
                 volume_surge = row["Volume"] > (row["20_Day_Avg_Vol"] * 2)
@@ -663,9 +667,9 @@ def run_paper_scan() -> None:
                     vol_ratio = float(row["Volume"] / row["20_Day_Avg_Vol"])
                     signals.append({"ticker": ticker, "row": row, "vol_ratio": vol_ratio})
             except Exception:
-                pass
+                scan_failed += 1
             time.sleep(0.3)
-
+            
         signals.sort(key=lambda x: x["vol_ratio"], reverse=True)
 
         for sig in signals:
@@ -823,6 +827,21 @@ def run_paper_scan() -> None:
         nifty_close,
     )
 
+    if not bullish:
+        scan_status = "Market Shield active (new buys skipped)."
+        icon = "✅"
+    elif scan_failed > 0:
+        scan_status = f"Scanned {scanned_ok}/{scanned_ok + scan_failed} candidates ({scan_failed} failed/empty)."
+        icon = "⚠️"
+    else:
+        scan_status = f"Scanned {scanned_ok}/{scanned_ok} candidates with 0 fetch errors."
+        icon = "✅"
+
+    send_telegram_alert(
+        f"{icon} *SCAN COMPLETE ({today_str})*\n"
+        f"{scan_status}\n"
+        f"Local files & `README.md` generated (Git push runs next)."
+    )
 
 if __name__ == "__main__":
     try:
