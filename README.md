@@ -1,15 +1,15 @@
 # Alpha Paper Trading Engine — Live Performance Scorecard
 
-> **Last Updated:** 28 Dec 2026, 08:30 PM IST | **Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield | 2% Risk / 10% Cap / 15 Slots)
+> **Last Updated:** 29 Dec 2026, 03:05 PM IST | **Strategy:** Nifty Midcap Momentum Breakout (20D High + 2× Vol + 9/21 EMA + 3× ATR TSL + Nifty 200 EMA Shield | 2% Risk / 10% Cap / 15 Slots)
 
 ## Headline Metrics
 
 | Metric | Value |
 | :--- | :--- |
 | **Starting Capital** | ₹200,000.00 (Inception: 2026-12-28) |
-| **Current Portfolio Value** | **₹200,494.92** (+0.25%) |
-| **Cash / Holdings (Cost)** | ₹116,884.02 / ₹83,610.90 (Cost: ₹81,719.18) |
-| **Unrealized P&L (Open)** | ₹+1,891.72 (+2.31%) |
+| **Current Portfolio Value** | **₹200,563.92** (+0.28%) |
+| **Cash / Holdings (Cost)** | ₹116,884.02 / ₹83,679.90 (Cost: ₹81,719.18) |
+| **Unrealized P&L (Open)** | ₹+1,960.72 (+2.40%) |
 | **Realized P&L (Closed)** | ₹-1,396.80 |
 | **Max Drawdown** | 0.00% |
 | **Win Rate / Profit Factor** | 0.0% (0/1 trades) / 0.00 |
@@ -23,17 +23,17 @@
 | **Last 3 Months** | Pending (started 2026-12-28) | — | — |
 | **Last 6 Months** | Pending (started 2026-12-28) | — | — |
 | **Last 12 Months** | Pending (started 2026-12-28) | — | — |
-| **Overall (Since 2026-12-28)** | **+0.25%** | +0.00% | **+0.25%** |
+| **Overall (Since 2026-12-28)** | **+0.28%** | -0.91% | **+1.19%** |
 
 ## Current Open Positions (Sorted by Unrealized P&L %)
 
 | Stock | Buy Date | Qty | Buy Price | CMP | Unrealized P&L (₹) | Unrealized P&L (%) | Trailing SL (Buffer) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **YESBANK** 🔒 | 2026-12-19 | 1076 | ₹18.58 | ₹21.20 | ₹+2,819.12 | +14.10% | ₹19.05 (-10.1%) |
-| **METROPOLIS** | 2026-12-21 | 29 | ₹662.80 | ₹662.05 | ₹-21.75 | -0.11% | ₹606.40 (-8.4%) |
+| **YESBANK** 🔒 | 2026-12-19 | 1076 | ₹18.58 | ₹21.15 | ₹+2,765.32 | +13.83% | ₹19.05 (-9.9%) |
+| **METROPOLIS** | 2026-12-21 | 29 | ₹662.80 | ₹667.00 | ₹+121.80 | +0.63% | ₹606.40 (-9.1%) |
 | **BIOCON** | 2026-12-19 | 45 | ₹435.00 | ₹430.00 | ₹-225.00 | -1.15% | ₹400.73 (-6.8%) |
-| **BSE** | 2026-12-19 | 4 | ₹4317.10 | ₹4222.50 | ₹-378.40 | -2.19% | ₹3922.42 (-7.1%) |
-| **CROMPTON** | 2026-12-21 | 25 | ₹226.50 | ₹214.41 | ₹-302.25 | -5.34% | ₹198.86 (-7.3%) |
+| **BSE** | 2026-12-19 | 4 | ₹4317.10 | ₹4185.50 | ₹-526.40 | -3.05% | ₹3922.42 (-6.3%) |
+| **CROMPTON** | 2026-12-21 | 25 | ₹226.50 | ₹219.50 | ₹-175.00 | -3.09% | ₹198.86 (-9.4%) |
 
 ## Monthly Performance History
 
