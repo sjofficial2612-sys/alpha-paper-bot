@@ -9,7 +9,7 @@
             "total_invested": 17268.4,
             "tsl_level": 3922.42,
             "highest_price": 4317.1,
-            "last_price": 4123.9
+            "last_price": 4176.9
         },
         "BIOCON": {
             "buy_date": "2026-12-19",
@@ -18,7 +18,7 @@
             "total_invested": 19575.0,
             "tsl_level": 402.76,
             "highest_price": 435.95,
-            "last_price": 429.0
+            "last_price": 427.1
         },
         "YESBANK": {
             "buy_date": "2026-12-19",
@@ -27,7 +27,7 @@
             "total_invested": 19992.08,
             "tsl_level": 19.05,
             "highest_price": 21.2,
-            "last_price": 21.09
+            "last_price": 21.06
         },
         "METROPOLIS": {
             "buy_date": "2026-12-21",
@@ -36,7 +36,7 @@
             "total_invested": 19221.2,
             "tsl_level": 606.4,
             "highest_price": 662.8,
-            "last_price": 665.0
+            "last_price": 658.1
         },
         "CROMPTON": {
             "buy_date": "2026-12-21",
@@ -45,12 +45,12 @@
             "total_invested": 5662.5,
             "tsl_level": 198.86,
             "highest_price": 226.5,
-            "last_price": 213.19
+            "last_price": 219.46
         },
         "PHOENIXLTD": {
             "buy_date": "2026-12-30",
             "buy_price": 2446.1,
-            "last_price": 2404.5,
+            "last_price": 2405.9,
             "qty": 8,
             "total_invested": 19568.8,
             "tsl_level": 2224.44,
@@ -59,7 +59,7 @@
         "INDHOTEL": {
             "buy_date": "2026-12-30",
             "buy_price": 928.7,
-            "last_price": 921.45,
+            "last_price": 909.65,
             "qty": 21,
             "total_invested": 19502.7,
             "tsl_level": 851.38,
@@ -68,7 +68,7 @@
         "SONACOMS": {
             "buy_date": "2026-12-30",
             "buy_price": 1025.6,
-            "last_price": 1022.7,
+            "last_price": 1021.2,
             "qty": 19,
             "total_invested": 19486.4,
             "tsl_level": 949.4,
